@@ -45,10 +45,22 @@ void draw_rect(int x, int y, int w, int h, uint32_t color)
     }
 }
 
-/* TODO: implement Bresenham's line drawing algorithm — see SPEC.md Milestone 4 */
 void draw_line(int x0, int y0, int x1, int y1, uint32_t color)
 {
-    (void)x0; (void)y0; (void)x1; (void)y1; (void)color;
+    int dx  = abs(x1 - x0);
+    int dy  = abs(y1 - y0);
+    int sx  = (x0 < x1) ? 1 : -1;  /* step direction in x */
+    int sy  = (y0 < y1) ? 1 : -1;  /* step direction in y */
+    int err = dx - dy;              /* error accumulator */
+
+    while (1) {
+        draw_pixel(x0, y0, color);
+        if (x0 == x1 && y0 == y1)
+            break;
+        int e2 = 2 * err;
+        if (e2 > -dy) { err -= dy; x0 += sx; }  /* step x */
+        if (e2 <  dx) { err += dx; y0 += sy; }  /* step y */
+    }
 }
 
 void write_bmp(const char *filename)
@@ -90,9 +102,9 @@ void write_bmp(const char *filename)
     info_header[7] = (unsigned char)(framebuffer.width >> 24);
 
     info_header[8]  = (unsigned char)(framebuffer.height);
-    info_header[9]  = (unsigned char)(framebuffer.height >> 8);
-    info_header[10] = (unsigned char)(framebuffer.height >> 16);
-    info_header[11] = (unsigned char)(framebuffer.height >> 24);
+    info_header[9]  = (unsigned char)(-framebuffer.height >> 8);
+    info_header[10] = (unsigned char)(-framebuffer.height >> 16);
+    info_header[11] = (unsigned char)(-framebuffer.height >> 24);
 
     fwrite(file_header, 1, 14, f);
     fwrite(info_header, 1, 40, f);
